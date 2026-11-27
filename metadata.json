@@ -1,0 +1,6 @@
+{
+  "name": "Prylo — Kerala's Artisanal & Everyday Mobile Store",
+  "description": "Shop authentic Kerala NaattuMart spices, Wayanad honey, Kiddu fashion & stationery, soothing balms, craft chocolates, and curated deals delivered across all 14 districts of Kerala.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
