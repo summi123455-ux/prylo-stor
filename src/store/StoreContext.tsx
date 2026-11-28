@@ -57,7 +57,7 @@ interface StoreContextValue extends PersistedStoreState {
   // Admin Mutations
   updateTheme: (patch: Partial<ThemeTokens>) => void;
   updateBrandLogo: (logo: BrandLogoConfig) => void;
-  upsertProduct: (product: Product) => void;
+  upsertProduct: (product: Product) => boolean;
   deleteProduct: (productId: string) => void;
   upsertCategory: (cat: Category) => void;
   deleteCategory: (categoryId: string) => void;
@@ -305,20 +305,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setState((prev) => ({ ...prev, brandLogo }));
   }, []);
 
-  const upsertProduct = useCallback((product: Product) => {
-    setState((prev) => {
-      const exists = prev.products.some((p) => p.id === product.id);
-      return {
-        ...prev,
+  const upsertProduct = useCallback(
+    (product: Product): boolean => {
+      const exists = state.products.some((p) => p.id === product.id);
+      const next: PersistedStoreState = {
+        ...state,
         products: exists
-          ? prev.products.map((p) => (p.id === product.id ? product : p))
-          : [product, ...prev.products],
+          ? state.products.map((p) => (p.id === product.id ? product : p))
+          : [product, ...state.products],
         allProductsCardIds: exists
-          ? prev.allProductsCardIds
-          : [product.id, ...prev.allProductsCardIds],
+          ? state.allProductsCardIds
+          : [product.id, ...state.allProductsCardIds],
       };
-    });
-  }, []);
+      const saved = localStorageAdapter.save(next);
+      setState(next);
+      return saved;
+    },
+    [state]
+  );
 
   const deleteProduct = useCallback((productId: string) => {
     setState((prev) => ({

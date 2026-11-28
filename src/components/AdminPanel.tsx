@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Image as ImageIcon, Plus, RotateCcw, Save, Trash2, Upload } from "lucide-react";
 import { IMG, INITIAL_BRAND_LOGO } from "../data/seedData";
 import { useStore } from "../store/StoreContext";
@@ -95,6 +95,11 @@ export const AdminPanel: React.FC = () => {
   } = useStore();
 
   const [tab, setTab] = useState<AdminTab>("products");
+  const productFormRef = useRef<HTMLFormElement | null>(null);
+  const movingFormRef = useRef<HTMLDivElement | null>(null);
+  const heroFormRef = useRef<HTMLDivElement | null>(null);
+  const nsFormRef = useRef<HTMLDivElement | null>(null);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
 
   // Product Form State
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
@@ -212,19 +217,22 @@ export const AdminPanel: React.FC = () => {
   });
 
   const handleLogoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+    const inputEl = e.currentTarget;
+    const file = inputEl.files?.[0];
     if (!file) return;
     try {
       const compressed = await compressImageFile(file, {
+        maxWidth: 512,
         maxDimension: 512,
-        quality: 0.85,
+        quality: 0.8,
         preserveAlpha: true,
       });
       updateBrandLogo({ ...brandLogo, imageUrl: compressed });
       showToast("Custom Prylo logo uploaded & optimized");
     } catch {
       showToast("Could not process logo image");
+    } finally {
+      inputEl.value = "";
     }
   };
 
@@ -237,6 +245,7 @@ export const AdminPanel: React.FC = () => {
           ? resolveProductWeightOptions(p)
           : p.weightOptions,
     });
+    productFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const resetProductForm = () => {
@@ -280,14 +289,18 @@ export const AdminPanel: React.FC = () => {
             refWeight
           )
         : undefined;
-    upsertProduct({
+    const savedOk = upsertProduct({
       ...prodForm,
       id,
       name: prodForm.name.trim(),
       weightOptions: normalizedWeightOptions,
       pageNumber: Math.min(100, Math.max(1, Number(prodForm.pageNumber) || 1)),
     });
-    showToast(editingProductId ? "Product updated" : "New product added");
+    if (!savedOk) {
+      showToast("Storage full — please try a smaller photo or remove unused items");
+      return;
+    }
+    showToast(editingProductId ? "Product Saved!" : "New Product Saved!");
     resetProductForm();
   };
 
@@ -384,6 +397,7 @@ export const AdminPanel: React.FC = () => {
       {tab === "products" && (
         <div className="space-y-4">
           <form
+            ref={productFormRef}
             onSubmit={handleSaveProduct}
             className="rounded-2xl bg-[var(--prylo-card)] border border-[var(--prylo-border)] p-4 space-y-3"
           >
@@ -697,9 +711,10 @@ export const AdminPanel: React.FC = () => {
               value={prodForm.image}
               onChange={(url) => setProdForm({ ...prodForm, image: url })}
               presets={PRESET_IMAGES}
-              maxDimension={760}
-              previewClassName="w-16 h-16"
-              onUploadSuccess={() => showToast("Product photo uploaded & compressed")}
+              maxWidth={800}
+              quality={0.75}
+              previewClassName="w-20 h-20"
+              onUploadSuccess={() => showToast("Product photo ready — tap Save")}
               onUploadError={(msg) => showToast(msg)}
             />
 
@@ -713,10 +728,10 @@ export const AdminPanel: React.FC = () => {
 
             <button
               type="submit"
-              className="h-11 px-4 rounded-xl bg-[var(--prylo-primary)] text-[var(--prylo-on-primary)] text-xs font-extrabold inline-flex items-center gap-1.5"
+              className="w-full sm:w-auto min-w-[200px] h-12 px-6 rounded-xl bg-[#B46928] hover:bg-[#96531B] active:scale-[0.99] text-white text-sm font-extrabold shadow-md inline-flex items-center justify-center gap-2 transition-all"
             >
               <Save className="w-4 h-4" />
-              <span>{editingProductId ? "Save Product Changes" : "Add Product to Catalog"}</span>
+              <span>{editingProductId ? "Save Product Changes" : "Save Product"}</span>
             </button>
           </form>
 
@@ -962,8 +977,11 @@ export const AdminPanel: React.FC = () => {
       {/* TAB 3: HERO, MOVING & 9:16 BANNERS */}
       {tab === "banners" && (
         <div className="space-y-4 pb-10">
-          {/* Moving Auto-Scrolling 3 Banners */}
-          <div className="rounded-2xl bg-[var(--prylo-card)] border border-[var(--prylo-border)] p-4 pb-6 space-y-3">
+          {/* Moving Auto-Scrolling Banners */}
+          <div
+            ref={movingFormRef}
+            className="rounded-2xl bg-[var(--prylo-card)] border border-[var(--prylo-border)] p-4 pb-6 space-y-3"
+          >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-extrabold text-[var(--prylo-text)]">
                 Moving / Auto-Scrolling Banners ({movingBanners.length})
@@ -982,7 +1000,7 @@ export const AdminPanel: React.FC = () => {
                       image: IMG.wayanadHoney,
                       categoryId: "all",
                       targetType: "category",
-                      targetId: "naattumart",
+                      targetId: "this-week",
                     });
                   }}
                   className="text-xs font-extrabold text-[var(--prylo-primary)]"
@@ -1011,7 +1029,7 @@ export const AdminPanel: React.FC = () => {
                       image: IMG.wayanadHoney,
                       categoryId: "all",
                       targetType: "category",
-                      targetId: "naattumart",
+                      targetId: "this-week",
                     });
                     return;
                   }
@@ -1114,8 +1132,10 @@ export const AdminPanel: React.FC = () => {
               value={movingForm.image}
               onChange={(url) => setMovingForm({ ...movingForm, image: url })}
               presets={PRESET_IMAGES}
-              maxDimension={960}
-              maxDataUrlLength={120_000}
+              maxWidth={800}
+              maxDimension={1200}
+              quality={0.75}
+              maxDataUrlLength={140_000}
               previewClassName="w-24 h-14"
               onUploadSuccess={() => showToast("Moving banner photo ready — tap Save Banner")}
               onUploadError={(msg) => showToast(msg)}
@@ -1147,7 +1167,7 @@ export const AdminPanel: React.FC = () => {
                     image: IMG.wayanadHoney,
                     categoryId: "all",
                     targetType: "category",
-                    targetId: "naattumart",
+                    targetId: "this-week",
                   });
                   showToast("Banner Saved!");
                 }}
@@ -1180,6 +1200,7 @@ export const AdminPanel: React.FC = () => {
                       onClick={() => {
                         setEditingMovingId(b.id);
                         setMovingForm({ ...b, categoryId: b.categoryId || "all" });
+                        movingFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
                       }}
                       className="px-2.5 py-1 rounded-lg bg-[var(--prylo-surface)] text-[var(--prylo-text)] font-extrabold"
                     >
@@ -1203,7 +1224,10 @@ export const AdminPanel: React.FC = () => {
           </div>
 
           {/* Hero Banners */}
-          <div className="rounded-2xl bg-[var(--prylo-card)] border border-[var(--prylo-border)] p-4 pb-6 space-y-3">
+          <div
+            ref={heroFormRef}
+            className="rounded-2xl bg-[var(--prylo-card)] border border-[var(--prylo-border)] p-4 pb-6 space-y-3"
+          >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-extrabold text-[var(--prylo-text)]">
                 Hero Banners ({heroBanners.length})
@@ -1219,10 +1243,10 @@ export const AdminPanel: React.FC = () => {
                       title: "",
                       subtitle: "",
                       ctaLabel: "Shop Now",
-                      image: IMG.heroNaattu,
+                      image: IMG.nattuMasalaHero,
                       categoryId: "all",
                       targetType: "category",
-                      targetId: "naattumart",
+                      targetId: "nattu-mart",
                     });
                   }}
                   className="text-xs font-extrabold text-[var(--prylo-primary)]"
@@ -1248,10 +1272,10 @@ export const AdminPanel: React.FC = () => {
                       title: "",
                       subtitle: "",
                       ctaLabel: "Shop Now",
-                      image: IMG.heroNaattu,
+                      image: IMG.nattuMasalaHero,
                       categoryId: "all",
                       targetType: "category",
-                      targetId: "naattumart",
+                      targetId: "nattu-mart",
                     });
                     return;
                   }
@@ -1354,8 +1378,10 @@ export const AdminPanel: React.FC = () => {
               value={heroForm.image}
               onChange={(url) => setHeroForm({ ...heroForm, image: url })}
               presets={PRESET_IMAGES}
-              maxDimension={1080}
-              maxDataUrlLength={120_000}
+              maxWidth={800}
+              maxDimension={1200}
+              quality={0.75}
+              maxDataUrlLength={140_000}
               previewClassName="w-28 h-14"
               onUploadSuccess={() => showToast("Hero banner photo ready — tap Save Banner")}
               onUploadError={(msg) => showToast(msg)}
@@ -1384,10 +1410,10 @@ export const AdminPanel: React.FC = () => {
                     title: "",
                     subtitle: "",
                     ctaLabel: "Shop Now",
-                    image: IMG.heroNaattu,
+                    image: IMG.nattuMasalaHero,
                     categoryId: "all",
                     targetType: "category",
-                    targetId: "naattumart",
+                    targetId: "nattu-mart",
                   });
                   showToast("Banner Saved!");
                 }}
@@ -1420,6 +1446,7 @@ export const AdminPanel: React.FC = () => {
                       onClick={() => {
                         setEditingHeroId(b.id);
                         setHeroForm({ ...b, categoryId: b.categoryId || "all" });
+                        heroFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
                       }}
                       className="px-2.5 py-1 rounded-lg bg-[var(--prylo-surface)] text-[var(--prylo-text)] font-extrabold"
                     >
@@ -1443,7 +1470,10 @@ export const AdminPanel: React.FC = () => {
           </div>
 
           {/* 9:16 4-Banner Slider */}
-          <div className="rounded-2xl bg-[var(--prylo-card)] border border-[var(--prylo-border)] p-4 pb-6 space-y-3">
+          <div
+            ref={nsFormRef}
+            className="rounded-2xl bg-[var(--prylo-card)] border border-[var(--prylo-border)] p-4 pb-6 space-y-3"
+          >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-extrabold text-[var(--prylo-text)]">
                 9:16 Multi-Banner Slider Items ({nineSixteenBanners.length})
@@ -1458,10 +1488,10 @@ export const AdminPanel: React.FC = () => {
                       tag: "Featured",
                       title: "",
                       subtitle: "",
-                      image: IMG.verticalFestival,
+                      image: IMG.giftChocolate,
                       categoryId: "all",
-                      targetType: "page",
-                      targetId: "7",
+                      targetType: "category",
+                      targetId: "prylo-trend",
                     });
                   }}
                   className="text-xs font-extrabold text-[var(--prylo-primary)]"
@@ -1486,10 +1516,10 @@ export const AdminPanel: React.FC = () => {
                       tag: "Featured",
                       title: "",
                       subtitle: "",
-                      image: IMG.verticalFestival,
+                      image: IMG.giftChocolate,
                       categoryId: "all",
-                      targetType: "page",
-                      targetId: "7",
+                      targetType: "category",
+                      targetId: "prylo-trend",
                     });
                     return;
                   }
@@ -1585,8 +1615,10 @@ export const AdminPanel: React.FC = () => {
               value={nsForm.image}
               onChange={(url) => setNsForm({ ...nsForm, image: url })}
               presets={PRESET_IMAGES}
-              maxDimension={720}
-              maxDataUrlLength={110_000}
+              maxWidth={800}
+              maxDimension={1440}
+              quality={0.75}
+              maxDataUrlLength={140_000}
               previewClassName="w-14 h-24"
               onUploadSuccess={() => showToast("9:16 photo ready — tap Save Banner")}
               onUploadError={(msg) => showToast(msg)}
@@ -1617,10 +1649,10 @@ export const AdminPanel: React.FC = () => {
                     tag: "Featured",
                     title: "",
                     subtitle: "",
-                    image: IMG.verticalFestival,
+                    image: IMG.giftChocolate,
                     categoryId: "all",
-                    targetType: "page",
-                    targetId: "7",
+                    targetType: "category",
+                    targetId: "prylo-trend",
                   });
                   showToast("Banner Saved!");
                 }}
@@ -1653,6 +1685,7 @@ export const AdminPanel: React.FC = () => {
                       onClick={() => {
                         setEditingNsId(b.id);
                         setNsForm({ ...b, categoryId: b.categoryId || "all" });
+                        nsFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
                       }}
                       className="px-2.5 py-1 rounded-lg bg-[var(--prylo-surface)] text-[var(--prylo-text)] font-extrabold"
                     >
@@ -2371,16 +2404,22 @@ export const AdminPanel: React.FC = () => {
 
               <div className="flex-1 min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="h-9 px-3.5 rounded-xl bg-[var(--prylo-primary)] hover:bg-[var(--prylo-primary-hover)] text-[var(--prylo-on-primary)] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleLogoFileUpload}
+                    aria-label="Upload Brand Logo from device"
+                    className="sr-only"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => logoInputRef.current?.click()}
+                    className="min-h-[40px] px-3.5 rounded-xl bg-[var(--prylo-primary)] hover:bg-[var(--prylo-primary-hover)] text-[var(--prylo-on-primary)] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
                     <Upload className="w-3.5 h-3.5" />
                     <span>Upload Photo from Device</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleLogoFileUpload}
-                      className="hidden"
-                    />
-                  </label>
+                  </button>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--prylo-surface)] text-[var(--prylo-primary)]">
                     {brandLogo.imageUrl
                       ? brandLogo.imageUrl.startsWith("data:image/")

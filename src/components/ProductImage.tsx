@@ -38,7 +38,7 @@ export const ProductImage: React.FC<ProductImageProps> = ({
       src={src}
       alt={alt}
       referrerPolicy="no-referrer"
-      loading="lazy"
+      loading={src.startsWith("data:") ? "eager" : "lazy"}
       onError={() => setFailed(true)}
       className={`object-cover ${aspectClass} ${className}`}
     />

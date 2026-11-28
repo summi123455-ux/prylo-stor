@@ -1,4 +1,5 @@
 export interface CompressImageOptions {
+  maxWidth?: number;
   maxDimension?: number;
   quality?: number;
   preserveAlpha?: boolean;
@@ -56,18 +57,20 @@ function encodeCanvas(
 }
 
 /**
- * Resizes and compresses an uploaded image file in-browser so it saves reliably
- * in localStorage without hitting storage quota limits.
+ * Reads an image file via FileReader and resizes/compresses it via HTML5 Canvas
+ * (default max width 800px, JPEG quality 0.75) into a lightweight Base64 Data URL
+ * that saves reliably in localStorage on mobile and desktop browsers.
  */
 export async function compressImageFile(
   file: File,
   options: CompressImageOptions = {}
 ): Promise<string> {
   const {
-    maxDimension = 840,
-    quality = 0.78,
+    maxWidth = 800,
+    maxDimension = 1000,
+    quality = 0.75,
     preserveAlpha = false,
-    maxDataUrlLength = 220_000,
+    maxDataUrlLength = 160_000,
   } = options;
 
   if (file.type === "image/svg+xml") {
@@ -77,50 +80,52 @@ export async function compressImageFile(
     }
   }
 
-  const objectUrl = URL.createObjectURL(file);
+  // Primary read via FileReader for universal mobile gallery compatibility
+  let img: HTMLImageElement;
   try {
-    let img: HTMLImageElement;
+    const rawDataUrl = await readFileAsDataUrl(file);
+    img = await loadImageElement(rawDataUrl);
+  } catch {
+    const objectUrl = URL.createObjectURL(file);
     try {
       img = await loadImageElement(objectUrl);
-    } catch {
-      const rawDataUrl = await readFileAsDataUrl(file);
-      img = await loadImageElement(rawDataUrl);
+    } finally {
+      URL.revokeObjectURL(objectUrl);
     }
-
-    const naturalW = img.naturalWidth || img.width || 640;
-    const naturalH = img.naturalHeight || img.height || 640;
-    const scale = Math.min(1, maxDimension / Math.max(naturalW, naturalH));
-    let width = Math.max(1, Math.round(naturalW * scale));
-    let height = Math.max(1, Math.round(naturalH * scale));
-
-    const wantsAlpha =
-      preserveAlpha || file.type === "image/png" || file.type === "image/webp";
-    const preferredMime = wantsAlpha ? "image/webp" : "image/jpeg";
-
-    let currentQuality = quality;
-    let output = encodeCanvas(img, width, height, preferredMime, currentQuality);
-
-    // Fallback to JPEG if browser cannot encode WebP cleanly
-    if (wantsAlpha && !output.startsWith("data:image/webp")) {
-      output = encodeCanvas(img, width, height, "image/png", 0.9);
-      if (output.length > maxDataUrlLength) {
-        output = encodeCanvas(img, width, height, "image/jpeg", currentQuality);
-      }
-    }
-
-    // Step down quality / dimensions if still large for localStorage
-    let attempts = 0;
-    while (output.length > maxDataUrlLength && attempts < 4) {
-      attempts += 1;
-      currentQuality = Math.max(0.45, currentQuality - 0.12);
-      width = Math.max(240, Math.round(width * 0.8));
-      height = Math.max(240, Math.round(height * 0.8));
-      const mimeToUse = output.startsWith("data:image/webp") ? "image/webp" : "image/jpeg";
-      output = encodeCanvas(img, width, height, mimeToUse, currentQuality);
-    }
-
-    return output;
-  } finally {
-    URL.revokeObjectURL(objectUrl);
   }
+
+  const naturalW = img.naturalWidth || img.width || 800;
+  const naturalH = img.naturalHeight || img.height || 800;
+
+  const widthScale = maxWidth / naturalW;
+  const maxDimScale = maxDimension / Math.max(naturalW, naturalH);
+  const scale = Math.min(1, widthScale, maxDimScale);
+
+  let width = Math.max(1, Math.round(naturalW * scale));
+  let height = Math.max(1, Math.round(naturalH * scale));
+
+  const preferredMime = preserveAlpha ? "image/webp" : "image/jpeg";
+  let currentQuality = quality;
+  let output = encodeCanvas(img, width, height, preferredMime, currentQuality);
+
+  // Fallback to PNG/JPEG if WebP alpha encoding isn't supported
+  if (preserveAlpha && !output.startsWith("data:image/webp")) {
+    output = encodeCanvas(img, width, height, "image/png", 0.9);
+    if (output.length > maxDataUrlLength) {
+      output = encodeCanvas(img, width, height, "image/jpeg", currentQuality);
+    }
+  }
+
+  // Step down quality & dimensions if still over quota guard
+  let attempts = 0;
+  while (output.length > maxDataUrlLength && attempts < 4) {
+    attempts += 1;
+    currentQuality = Math.max(0.45, currentQuality - 0.1);
+    width = Math.max(240, Math.round(width * 0.82));
+    height = Math.max(240, Math.round(height * 0.82));
+    const mimeToUse = output.startsWith("data:image/webp") ? "image/webp" : "image/jpeg";
+    output = encodeCanvas(img, width, height, mimeToUse, currentQuality);
+  }
+
+  return output;
 }
