@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CheckCircle2, Heart, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { CheckCircle2, Heart, MessageCircle, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { useStore } from "../store/StoreContext";
 import { OrderRecord } from "../types/store";
 import { ProductImage } from "./ProductImage";
@@ -101,6 +101,26 @@ export const CartCheckoutView: React.FC = () => {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+            <a
+              href={`https://wa.me/918779547288?text=${encodeURIComponent(
+                `Hello Prylo! Order #${confirmedOrder.id}\n` +
+                  confirmedOrder.items
+                    .map(
+                      (it) =>
+                        `• ${it.quantity}× ${it.name} (${it.variantLabel}) - ₹${
+                          it.unitPrice * it.quantity
+                        }`
+                    )
+                    .join("\n") +
+                  `\nDelivery: ${confirmedOrder.address.district} (${confirmedOrder.address.pincode})\nTotal: ₹${confirmedOrder.total}`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 h-12 px-4 rounded-xl bg-[#1F6E43] hover:bg-[#155734] text-white font-extrabold text-sm inline-flex items-center justify-center gap-2"
+            >
+              <MessageCircle className="w-4 h-4" strokeWidth={2.4} />
+              <span>Send on WhatsApp</span>
+            </a>
             <button
               type="button"
               onClick={() => navigate({ view: "account", section: "orders" })}
@@ -293,13 +313,35 @@ export const CartCheckoutView: React.FC = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setStep("checkout")}
-            className="w-full h-12 rounded-xl bg-[var(--prylo-primary)] hover:bg-[var(--prylo-primary-hover)] text-[var(--prylo-on-primary)] font-extrabold text-sm shadow-sm"
-          >
-            Proceed to Delivery Address · ₹{grandTotal}
-          </button>
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setStep("checkout")}
+              className="w-full h-12 rounded-xl bg-[var(--prylo-primary)] hover:bg-[var(--prylo-primary-hover)] text-[var(--prylo-on-primary)] font-extrabold text-sm shadow-sm"
+            >
+              Proceed to Delivery Address · ₹{grandTotal}
+            </button>
+            <a
+              href={`https://wa.me/918779547288?text=${encodeURIComponent(
+                `Hello Prylo! I would like to place an order:\n` +
+                  cart
+                    .map((item) => {
+                      const prod = products.find((p) => p.id === item.productId);
+                      return `• ${item.quantity}× ${prod?.name || item.productId} (${item.variantLabel}) - ₹${
+                        item.unitPrice * item.quantity
+                      }`;
+                    })
+                    .join("\n") +
+                  `\nDelivery District: ${activeDistrict.name}\nTotal: ₹${grandTotal}`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full h-11 rounded-xl bg-[var(--prylo-surface)] border border-[var(--prylo-border)] hover:border-[var(--prylo-primary)] text-[var(--prylo-text)] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2"
+            >
+              <MessageCircle className="w-4 h-4 text-[#B46928]" strokeWidth={2.4} />
+              <span>Order via WhatsApp (+91 8779547288)</span>
+            </a>
+          </div>
         </>
       ) : (
         <form

@@ -22,7 +22,7 @@ export const SearchView: React.FC<SearchViewProps> = ({ query }) => {
       (p.sizes || []).some((s) => s.toLowerCase().includes(q)) ||
       (p.variants || []).some((v) => v.toLowerCase().includes(q)) ||
       (p.pricingMode === "weight" &&
-        ("100g 250g 500g 1kg weight gram".includes(q) || q.endsWith("g")))
+        ("100g 200g 300g 400g 500g 600g 700g 800g 900g 1kg weight gram".includes(q) || q.endsWith("g")))
     );
   });
 

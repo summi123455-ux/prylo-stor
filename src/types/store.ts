@@ -42,6 +42,14 @@ export interface Category {
   pageNumber?: number;
 }
 
+export interface WeightPriceOption {
+  grams: number;
+  label: string;
+  enabled: boolean;
+  price: number;
+  mrp: number;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -54,6 +62,8 @@ export interface Product {
   basePrice: number;
   /** For 'weight': MRP per 100g. For 'kids_dress' or 'unit': MRP per unit. */
   mrp: number;
+  /** Optional per-weight pricing & availability for 100g–1kg weight mode */
+  weightOptions?: WeightPriceOption[];
   inStock: boolean;
   stockCount: number;
   image: string;

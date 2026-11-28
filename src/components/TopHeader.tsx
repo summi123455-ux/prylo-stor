@@ -63,7 +63,8 @@ export const TopHeader: React.FC = () => {
             p.description.toLowerCase().includes(trimmed) ||
             (p.sizes || []).some((s) => s.toLowerCase().includes(trimmed)) ||
             (p.pricingMode === "weight" &&
-              ("100g 250g 500g 1kg weight gram".includes(trimmed) || trimmed.endsWith("g")))
+              ("100g 200g 300g 400g 500g 600g 700g 800g 900g 1kg weight gram".includes(trimmed) ||
+                trimmed.endsWith("g")))
           );
         })
         .slice(0, 6)

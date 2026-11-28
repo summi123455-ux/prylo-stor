@@ -1,18 +1,16 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Heart, MapPin, Minus, Plus, Scale, ShoppingBag, Truck } from "lucide-react";
 import { useStore } from "../store/StoreContext";
+import {
+  calculateWeightPricing,
+  formatWeightFullLabel,
+  getEnabledWeightOptions,
+} from "../utils/weightPricing";
 import { ProductImage } from "./ProductImage";
 
 interface ProductDetailViewProps {
   productId: string;
 }
-
-const WEIGHT_PRESETS = [
-  { label: "100g", grams: 100 },
-  { label: "250g", grams: 250 },
-  { label: "500g", grams: 500 },
-  { label: "1kg", grams: 1000 },
-];
 
 export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ productId }) => {
   const {
@@ -29,8 +27,21 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ productId 
 
   const product = products.find((p) => p.id === productId);
 
-  const [grams, setGrams] = useState<number>(250);
-  const [gramInput, setGramInput] = useState<string>("250");
+  const enabledWeightOptions = useMemo(() => {
+    if (!product || product.pricingMode !== "weight") return [];
+    return getEnabledWeightOptions(product);
+  }, [product]);
+
+  const defaultGrams = useMemo(() => {
+    if (enabledWeightOptions.length === 0) return 100;
+    return (
+      enabledWeightOptions.find((opt) => opt.grams === 200)?.grams ??
+      enabledWeightOptions[0].grams
+    );
+  }, [enabledWeightOptions]);
+
+  const [grams, setGrams] = useState<number>(defaultGrams);
+  const [gramInput, setGramInput] = useState<string>(String(defaultGrams));
   const [selectedSize, setSelectedSize] = useState<string>(
     product?.sizes?.[0] || "5-6 Yrs"
   );
@@ -42,18 +53,22 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ productId 
   );
   const [quantity, setQuantity] = useState<number>(1);
 
+  useEffect(() => {
+    setGrams(defaultGrams);
+    setGramInput(String(defaultGrams));
+    setSelectedSize(product?.sizes?.[0] || "5-6 Yrs");
+    setSelectedColor(product?.colors?.[0] || "");
+    setSelectedVariant(product?.variants?.[0] || "");
+    setQuantity(1);
+  }, [product?.id, defaultGrams]);
+
   const category = categories.find((c) => c.id === product?.categoryId);
   const subCategory = subCategories.find((s) => s.id === product?.subCategoryId);
 
   const livePricing = useMemo(() => {
     if (!product) return { price: 0, mrp: 0, savings: 0, pct: 0 };
     if (product.pricingMode === "weight") {
-      const clamped = Math.min(1000, Math.max(100, grams));
-      const price = Math.round((clamped / 100) * product.basePrice);
-      const mrp = Math.round((clamped / 100) * product.mrp);
-      const savings = Math.max(0, mrp - price);
-      const pct = mrp > 0 ? Math.round((savings / mrp) * 100) : 0;
-      return { price, mrp, savings, pct };
+      return calculateWeightPricing(product, grams);
     }
     const price = product.basePrice;
     const mrp = product.mrp;
@@ -90,7 +105,9 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ productId 
 
   const handleGramBlur = () => {
     const parsed = parseInt(gramInput, 10);
-    const clamped = Number.isNaN(parsed) ? 250 : Math.min(1000, Math.max(100, parsed));
+    const clamped = Number.isNaN(parsed)
+      ? defaultGrams
+      : Math.min(1000, Math.max(100, parsed));
     setGrams(clamped);
     setGramInput(String(clamped));
   };
@@ -101,9 +118,9 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ productId 
   };
 
   const handleAddToCart = () => {
-    let variantParts: string[] = [];
+    const variantParts: string[] = [];
     if (product.pricingMode === "weight") {
-      variantParts.push(grams === 1000 ? "1kg (1000g)" : `${grams}g`);
+      variantParts.push(formatWeightFullLabel(grams));
     }
     if (product.pricingMode === "kids_dress" && selectedSize) {
       variantParts.push(`Size: ${selectedSize}`);
@@ -209,41 +226,50 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ productId 
                 </span>
                 {product.pricingMode === "weight" && (
                   <span className="text-[var(--prylo-text)] tabular-nums">
-                    Selected: {grams === 1000 ? "1kg (1000g)" : `${grams}g`} · ₹{product.basePrice}/100g
+                    Selected: {formatWeightFullLabel(grams)} · ₹{product.basePrice}/100g base
                   </span>
                 )}
               </div>
             </div>
 
-            {/* Dynamic Weight Calculator (100g to 1000g) */}
+            {/* Dynamic Weight Calculator (All Weights: 100g to 1kg) */}
             {product.pricingMode === "weight" && (
               <div className="p-3.5 rounded-xl bg-[var(--prylo-bg)] border border-[var(--prylo-border)] space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-sm font-extrabold text-[var(--prylo-text)]">
                     <Scale className="w-4 h-4 text-[var(--prylo-primary)]" strokeWidth={2.5} />
-                    <span>Dynamic Weight Calculator</span>
+                    <span>Select Pack Weight</span>
                   </div>
                   <span className="text-xs font-bold text-[var(--prylo-primary)] tabular-nums">
-                    100g – 1000g
+                    100g – 1kg
                   </span>
                 </div>
 
-                {/* Presets */}
-                <div className="grid grid-cols-4 gap-2">
-                  {WEIGHT_PRESETS.map((preset) => {
-                    const active = grams === preset.grams;
+                {/* All Enabled Gram Weight Chips (100g, 200g, 300g, ..., 1kg) */}
+                <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+                  {enabledWeightOptions.map((opt) => {
+                    const active = grams === opt.grams;
                     return (
                       <button
-                        key={preset.grams}
+                        key={opt.grams}
                         type="button"
-                        onClick={() => handlePresetClick(preset.grams)}
-                        className={`min-h-[44px] rounded-xl text-xs font-extrabold tabular-nums border transition-colors ${
+                        onClick={() => handlePresetClick(opt.grams)}
+                        className={`min-h-[48px] px-1 py-1.5 rounded-xl flex flex-col items-center justify-center border transition-colors ${
                           active
-                            ? "bg-[var(--prylo-primary)] border-[var(--prylo-primary)] text-[var(--prylo-on-primary)]"
+                            ? "bg-[var(--prylo-primary)] border-[var(--prylo-primary)] text-[var(--prylo-on-primary)] shadow-xs"
                             : "bg-[var(--prylo-card)] border-[var(--prylo-border)] text-[var(--prylo-text)] hover:border-[var(--prylo-primary)]"
                         }`}
                       >
-                        {preset.label}
+                        <span className="text-[12px] font-extrabold tabular-nums leading-tight">
+                          {opt.label}
+                        </span>
+                        <span
+                          className={`text-[10.5px] font-bold tabular-nums leading-tight mt-0.5 ${
+                            active ? "text-[#FDF9F5]" : "text-[var(--prylo-text-muted)]"
+                          }`}
+                        >
+                          ₹{opt.price}
+                        </span>
                       </button>
                     );
                   })}
@@ -256,7 +282,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ productId 
                       type="range"
                       min={100}
                       max={1000}
-                      step={10}
+                      step={100}
                       value={grams}
                       onChange={(e) => handlePresetClick(Number(e.target.value))}
                       aria-label="Adjust weight in grams"
@@ -265,7 +291,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ productId 
                     <div className="flex justify-between text-[10px] font-bold text-[var(--prylo-text-muted)] tabular-nums">
                       <span>100g</span>
                       <span>500g</span>
-                      <span>1000g</span>
+                      <span>1kg</span>
                     </div>
                   </div>
 
@@ -274,6 +300,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ productId 
                       type="number"
                       min={100}
                       max={1000}
+                      step={10}
                       value={gramInput}
                       onChange={(e) => handleGramInputChange(e.target.value)}
                       onBlur={handleGramBlur}
@@ -285,7 +312,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ productId 
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-[var(--prylo-border)]/70 text-xs font-extrabold text-[var(--prylo-text)]">
-                  <span>Live Calculated Price ({grams}g):</span>
+                  <span>Price for {formatWeightFullLabel(grams)}:</span>
                   <span className="text-base tabular-nums text-[var(--prylo-primary)]">
                     ₹{livePricing.price}
                   </span>

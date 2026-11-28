@@ -1,6 +1,7 @@
 import React from "react";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { useStore } from "../store/StoreContext";
+import { AnnouncementTicker } from "./AnnouncementTicker";
 import { DistrictBar } from "./DistrictBar";
 import { FeaturedProductsCarousel } from "./FeaturedProductsCarousel";
 import { HeroCarousel } from "./HeroCarousel";
@@ -18,6 +19,7 @@ export const HomeView: React.FC = () => {
 
   return (
     <div className="pb-24">
+      <AnnouncementTicker />
       <DistrictBar />
       <TopCategoryStrip />
       <HeroCarousel />

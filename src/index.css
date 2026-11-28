@@ -75,6 +75,26 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+@keyframes prylo-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.prylo-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: prylo-marquee 28s linear infinite;
+  will-change: transform;
+}
+
+.prylo-marquee-track.is-paused {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -3,6 +3,11 @@ import { ArrowDown, ArrowUp, Image as ImageIcon, Plus, RotateCcw, Save, Trash2, 
 import { IMG, INITIAL_BRAND_LOGO } from "../data/seedData";
 import { useStore } from "../store/StoreContext";
 import { compressImageFile } from "../utils/imageUpload";
+import {
+  buildDefaultWeightOptions,
+  resolveProductWeightOptions,
+  resolveWeightOptionsFromValues,
+} from "../utils/weightPricing";
 import { AdminImagePicker } from "./AdminImagePicker";
 import {
   BannerTargetType,
@@ -103,6 +108,7 @@ export const AdminPanel: React.FC = () => {
     pricingMode: "weight",
     basePrice: 55,
     mrp: 70,
+    weightOptions: buildDefaultWeightOptions(55, 70),
     inStock: true,
     stockCount: 50,
     image: IMG.masalaSpices,
@@ -223,7 +229,13 @@ export const AdminPanel: React.FC = () => {
 
   const startEditProduct = (p: Product) => {
     setEditingProductId(p.id);
-    setProdForm(p);
+    setProdForm({
+      ...p,
+      weightOptions:
+        p.pricingMode === "weight"
+          ? resolveProductWeightOptions(p)
+          : p.weightOptions,
+    });
   };
 
   const resetProductForm = () => {
@@ -238,6 +250,7 @@ export const AdminPanel: React.FC = () => {
       pricingMode: "unit",
       basePrice: 199,
       mrp: 249,
+      weightOptions: buildDefaultWeightOptions(199, 249),
       inStock: true,
       stockCount: 50,
       image: IMG.masalaSpices,
@@ -255,10 +268,19 @@ export const AdminPanel: React.FC = () => {
     e.preventDefault();
     if (!prodForm.name.trim()) return;
     const id = editingProductId || `prod-${Date.now()}`;
+    const normalizedWeightOptions =
+      prodForm.pricingMode === "weight"
+        ? resolveWeightOptionsFromValues(
+            prodForm.basePrice,
+            prodForm.mrp,
+            prodForm.weightOptions
+          )
+        : undefined;
     upsertProduct({
       ...prodForm,
       id,
       name: prodForm.name.trim(),
+      weightOptions: normalizedWeightOptions,
       pageNumber: Math.min(100, Math.max(1, Number(prodForm.pageNumber) || 1)),
     });
     showToast(editingProductId ? "Product updated" : "New product added");
@@ -416,12 +438,24 @@ export const AdminPanel: React.FC = () => {
               </select>
               <select
                 value={prodForm.pricingMode}
-                onChange={(e) =>
-                  setProdForm({ ...prodForm, pricingMode: e.target.value as PricingMode })
-                }
+                onChange={(e) => {
+                  const nextMode = e.target.value as PricingMode;
+                  setProdForm({
+                    ...prodForm,
+                    pricingMode: nextMode,
+                    weightOptions:
+                      nextMode === "weight"
+                        ? resolveWeightOptionsFromValues(
+                            prodForm.basePrice,
+                            prodForm.mrp,
+                            prodForm.weightOptions
+                          )
+                        : prodForm.weightOptions,
+                  });
+                }}
                 className="h-10 px-3 rounded-xl bg-[var(--prylo-bg)] border border-[var(--prylo-border)] text-xs font-bold sm:col-span-2"
               >
-                <option value="weight">100g–1kg Weight Calculator</option>
+                <option value="weight">100g–1kg Weight Calculator (All Grams)</option>
                 <option value="kids_dress">Kiddu 5–12 Yrs Dress Sizes</option>
                 <option value="unit">Standard Unit / Pack Price</option>
               </select>
@@ -488,6 +522,138 @@ export const AdminPanel: React.FC = () => {
                 />
               </div>
             </div>
+
+            {prodForm.pricingMode === "weight" && (
+              <div className="rounded-xl bg-[var(--prylo-bg)] border border-[var(--prylo-border)] p-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-extrabold text-[var(--prylo-text)]">
+                      All Gram Weights &amp; Custom Prices (100g – 1kg)
+                    </div>
+                    <div className="text-[11px] font-semibold text-[var(--prylo-text-muted)]">
+                      Enable or customize exact Selling Price &amp; M.R.P. per gram size
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const currentOpts = resolveWeightOptionsFromValues(
+                        prodForm.basePrice,
+                        prodForm.mrp,
+                        prodForm.weightOptions
+                      );
+                      const autoFilled = buildDefaultWeightOptions(
+                        prodForm.basePrice,
+                        prodForm.mrp
+                      ).map((def) => {
+                        const prev = currentOpts.find((o) => o.grams === def.grams);
+                        return { ...def, enabled: prev ? prev.enabled : true };
+                      });
+                      setProdForm({ ...prodForm, weightOptions: autoFilled });
+                      showToast("Auto-filled 100g–1kg prices from 100g base rate");
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-[var(--prylo-surface)] border border-[var(--prylo-border)] text-[11px] font-extrabold text-[#B46928] hover:bg-[var(--prylo-surface)]/80"
+                  >
+                    Auto-Fill from 100g Rate
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {resolveWeightOptionsFromValues(
+                    prodForm.basePrice,
+                    prodForm.mrp,
+                    prodForm.weightOptions
+                  ).map((opt) => (
+                    <div
+                      key={opt.grams}
+                      className={`p-2 rounded-xl border flex items-center gap-2 ${
+                        opt.enabled
+                          ? "bg-[var(--prylo-card)] border-[var(--prylo-border)]"
+                          : "bg-[var(--prylo-surface)]/40 border-[var(--prylo-border)]/60 opacity-70"
+                      }`}
+                    >
+                      <label className="flex items-center gap-1.5 min-w-[68px] cursor-pointer shrink-0">
+                        <input
+                          type="checkbox"
+                          checked={opt.enabled}
+                          onChange={(e) => {
+                            const current = resolveWeightOptionsFromValues(
+                              prodForm.basePrice,
+                              prodForm.mrp,
+                              prodForm.weightOptions
+                            );
+                            const enabledCount = current.filter((w) => w.enabled).length;
+                            if (!e.target.checked && enabledCount <= 1) {
+                              showToast("Keep at least one gram weight enabled");
+                              return;
+                            }
+                            const next = current.map((w) =>
+                              w.grams === opt.grams ? { ...w, enabled: e.target.checked } : w
+                            );
+                            setProdForm({ ...prodForm, weightOptions: next });
+                          }}
+                          className="accent-[#B46928] w-4 h-4 rounded"
+                        />
+                        <span className="text-xs font-extrabold tabular-nums text-[var(--prylo-text)]">
+                          {opt.label}
+                        </span>
+                      </label>
+
+                      <div className="flex-1 grid grid-cols-2 gap-1.5">
+                        <div className="flex items-center gap-1">
+                          <span className="text-[10px] font-bold text-[var(--prylo-text-muted)]">
+                            ₹
+                          </span>
+                          <input
+                            type="number"
+                            min={1}
+                            aria-label={`${opt.label} selling price`}
+                            value={opt.price}
+                            onChange={(e) => {
+                              const val = Math.max(1, Number(e.target.value) || 0);
+                              const current = resolveWeightOptionsFromValues(
+                                prodForm.basePrice,
+                                prodForm.mrp,
+                                prodForm.weightOptions
+                              );
+                              const next = current.map((w) =>
+                                w.grams === opt.grams ? { ...w, price: val } : w
+                              );
+                              setProdForm({ ...prodForm, weightOptions: next });
+                            }}
+                            className="w-full h-8 px-2 rounded-lg bg-[var(--prylo-bg)] border border-[var(--prylo-border)] text-xs font-bold tabular-nums"
+                          />
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <span className="text-[10px] font-bold text-[var(--prylo-text-muted)]">
+                            MRP
+                          </span>
+                          <input
+                            type="number"
+                            min={1}
+                            aria-label={`${opt.label} MRP`}
+                            value={opt.mrp}
+                            onChange={(e) => {
+                              const val = Math.max(1, Number(e.target.value) || 0);
+                              const current = resolveWeightOptionsFromValues(
+                                prodForm.basePrice,
+                                prodForm.mrp,
+                                prodForm.weightOptions
+                              );
+                              const next = current.map((w) =>
+                                w.grams === opt.grams ? { ...w, mrp: val } : w
+                              );
+                              setProdForm({ ...prodForm, weightOptions: next });
+                            }}
+                            className="w-full h-8 px-2 rounded-lg bg-[var(--prylo-bg)] border border-[var(--prylo-border)] text-xs font-bold tabular-nums"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <AdminImagePicker
               label="Product Photo"
