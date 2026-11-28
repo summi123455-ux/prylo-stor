@@ -152,7 +152,7 @@ export const CartCheckoutView: React.FC = () => {
             Your Prylo Cart is Empty
           </h1>
           <p className="text-xs sm:text-sm font-semibold text-[var(--prylo-text-muted)]">
-            Explore fresh NaattuMart spices, Wayanad honey, Kiddu outfits, and craft chocolates.
+            Explore Nattu Mart masalas, Real Wayanad Honey, portable lighters, Gift Chocolate, and wellness balms.
           </p>
           <button
             type="button"

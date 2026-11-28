@@ -95,7 +95,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({ categoryId, subCateg
             Shop by Category
           </h1>
           <p className="text-xs sm:text-sm font-semibold text-[var(--prylo-text-muted)] mt-0.5">
-            Explore NaattuMart, Kiddu, Wellness, Craft Chocolates &amp; Seasonal Deals
+            Explore Nattu Mart, This Week, Prylo Trend &amp; End of Month Collections
           </p>
         </div>
 

@@ -133,7 +133,7 @@ export const AnnouncementTicker: React.FC = () => {
             {activeModal === "service" ? (
               <div className="space-y-3">
                 <p className="text-xs sm:text-sm font-medium text-[#2D1E12] leading-relaxed">
-                  Our Kerala support desk is available 24/7 for order tracking, custom gram-weight requests (100g–1kg), Kiddu size advice, and wholesale inquiries across all 14 districts.
+                  Our Kerala support desk is available 24/7 for order tracking, custom gram-weight requests (100g–1kg), product details, and wholesale inquiries across all 14 districts.
                 </p>
                 <div className="rounded-xl bg-[var(--prylo-surface)]/75 border border-[var(--prylo-border)] p-3 text-xs font-bold text-[#2D1E12] flex items-center justify-between">
                   <span>WhatsApp Support Desk</span>
@@ -165,8 +165,8 @@ export const AnnouncementTicker: React.FC = () => {
             ) : (
               <div className="space-y-3">
                 <ul className="space-y-2 text-xs sm:text-sm font-medium text-[#2D1E12] leading-relaxed">
-                  <li>• 7-day easy return on unopened NaattuMart spices, Wayanad honey, balms, and sealed craft items if damaged or incorrect.</li>
-                  <li>• Free 7-day size exchange on Kiddu apparel (5–12 Yrs) with original tags intact.</li>
+                  <li>• 7-day easy return on unopened Nattu Mart masalas, Real Wayanad Honey, wellness balms &amp; oils, and gift boxes if damaged or incorrect.</li>
+                  <li>• Prompt replacement support for portable lighters with manufacturing defects within 7 days of delivery.</li>
                   <li>• Refunds credited within 3–5 business days to your original UPI or payment mode.</li>
                 </ul>
                 <div className="flex flex-col sm:flex-row gap-2.5 pt-1">

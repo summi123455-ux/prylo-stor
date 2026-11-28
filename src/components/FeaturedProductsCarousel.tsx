@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { ChevronRight, Heart } from "lucide-react";
 import { useStore } from "../store/StoreContext";
+import { formatWeightShortLabel } from "../utils/weightPricing";
 import { ProductImage } from "./ProductImage";
 
 export const FeaturedProductsCarousel: React.FC = () => {
@@ -149,7 +150,9 @@ export const FeaturedProductsCarousel: React.FC = () => {
                         </span>
                       </span>
                       {product.pricingMode === "weight" && (
-                        <span className="text-xs font-semibold text-[#6E5644]">/ 100g</span>
+                        <span className="text-xs font-semibold text-[#6E5644]">
+                          / {formatWeightShortLabel(product.baseWeightGrams || 100)}
+                        </span>
                       )}
                       {product.mrp > product.basePrice && (
                         <span className="text-xs font-medium tabular-nums line-through text-[#6E5644] ml-1">

@@ -49,7 +49,7 @@ export const SearchView: React.FC<SearchViewProps> = ({ query }) => {
             No matching products found.
           </p>
           <p className="text-xs font-semibold text-[var(--prylo-text-muted)] mt-1">
-            Try searching for masala, honey, Kiddu, balm, chocolate, or lighter.
+            Try searching for Majboos, Biriyani, Honey, Lighter, Gift Chocolate, Balm, or Oil.
           </p>
           <button
             type="button"

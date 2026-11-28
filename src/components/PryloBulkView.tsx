@@ -325,7 +325,7 @@ export const PryloBulkView: React.FC = () => {
               required
               value={estimatedQuantity}
               onChange={(e) => setEstimatedQuantity(e.target.value)}
-              placeholder="e.g. 25 kg Chilli & Honey, or 30 Kiddu Sets"
+              placeholder="e.g. 50 Packs Majboos Masala, 20 Jars Wayanad Honey, or 30 Lighters"
               className="w-full h-11 px-3.5 rounded-xl bg-[var(--prylo-bg)] border border-[var(--prylo-border)] text-sm font-semibold text-[var(--prylo-text)]"
             />
           </div>

@@ -133,15 +133,15 @@ export const AccountView: React.FC<AccountViewProps> = ({ section = "overview" }
         title: "Terms & Conditions",
         body: [
           "By placing an order on Prylo, you confirm that your Kerala shipping address and contact details are accurate.",
-          "Prices for weight-based items (100g–1000g) are calculated dynamically per 100g base rates shown on each product page.",
+          "Prices for weight-based items (100g–1kg) are calculated dynamically from the product pack rates shown on each product page.",
           "All orders are subject to local stock availability and weather-safe dispatch across Kerala.",
         ],
       },
       refund: {
         title: "Return & Refund Policy",
         body: [
-          "Unopened NaattuMart spices, Wayanad honey, wellness balms, and sealed craft items may be returned within 7 days of delivery if damaged or incorrect.",
-          "Kiddu apparel (5–12 Yrs) is eligible for free size exchange within 7 days with original tags intact.",
+          "Unopened Nattu Mart masalas, Real Wayanad Honey, Wangprom Phlai Balm, Siang Pure Oil, and sealed Gift Chocolates may be returned within 7 days of delivery if damaged or incorrect.",
+          "Portable Gold Bar and Stainless Steel match lighters are covered for prompt replacement within 7 days for transit damage or defects.",
           "Refunds for eligible returns are processed within 3–5 business days to your original payment method or UPI.",
         ],
       },

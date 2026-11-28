@@ -4,6 +4,7 @@ import { useStore } from "../store/StoreContext";
 import {
   calculateWeightPricing,
   formatWeightFullLabel,
+  formatWeightShortLabel,
   getEnabledWeightOptions,
 } from "../utils/weightPricing";
 import { ProductImage } from "./ProductImage";
@@ -34,11 +35,12 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ productId 
 
   const defaultGrams = useMemo(() => {
     if (enabledWeightOptions.length === 0) return 100;
+    const preferred = product?.baseWeightGrams || 200;
     return (
-      enabledWeightOptions.find((opt) => opt.grams === 200)?.grams ??
+      enabledWeightOptions.find((opt) => opt.grams === preferred)?.grams ??
       enabledWeightOptions[0].grams
     );
-  }, [enabledWeightOptions]);
+  }, [enabledWeightOptions, product?.baseWeightGrams]);
 
   const [grams, setGrams] = useState<number>(defaultGrams);
   const [gramInput, setGramInput] = useState<string>(String(defaultGrams));
@@ -226,7 +228,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ productId 
                 </span>
                 {product.pricingMode === "weight" && (
                   <span className="text-[var(--prylo-text)] tabular-nums">
-                    Selected: {formatWeightFullLabel(grams)} · ₹{product.basePrice}/100g base
+                    Selected: {formatWeightFullLabel(grams)} · ₹{product.basePrice}/
+                    {formatWeightShortLabel(product.baseWeightGrams || 100)} base
                   </span>
                 )}
               </div>

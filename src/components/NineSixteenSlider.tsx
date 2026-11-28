@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useStore } from "../store/StoreContext";
 import { ProductImage } from "./ProductImage";
@@ -6,12 +6,29 @@ import { ProductImage } from "./ProductImage";
 export const NineSixteenSlider: React.FC = () => {
   const { nineSixteenBanners, navigateTarget } = useStore();
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    if (nineSixteenBanners.length <= 1 || isPaused) return;
+    const timer = window.setInterval(() => {
+      const container = scrollRef.current;
+      if (!container) return;
+      const maxScrollLeft = container.scrollWidth - container.clientWidth;
+      if (maxScrollLeft <= 4) return;
+      if (container.scrollLeft >= maxScrollLeft - 8) {
+        container.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        container.scrollBy({ left: 210, behavior: "smooth" });
+      }
+    }, 3800);
+    return () => window.clearInterval(timer);
+  }, [nineSixteenBanners.length, isPaused]);
 
   if (!nineSixteenBanners.length) return null;
 
   const scrollByCards = (direction: "left" | "right") => {
     if (!scrollRef.current) return;
-    const step = 200;
+    const step = 210;
     scrollRef.current.scrollBy({
       left: direction === "right" ? step : -step,
       behavior: "smooth",
@@ -19,14 +36,21 @@ export const NineSixteenSlider: React.FC = () => {
   };
 
   return (
-    <section aria-label="Curated Vertical Collections" className="max-w-5xl mx-auto px-4 py-3">
+    <section
+      aria-label="Curated Vertical Collections"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onTouchStart={() => setIsPaused(true)}
+      onTouchEnd={() => setIsPaused(false)}
+      className="max-w-5xl mx-auto px-4 py-3"
+    >
       <div className="flex items-center justify-between mb-2.5">
         <div>
           <h2 className="text-[17px] sm:text-xl font-extrabold tracking-tight text-[var(--prylo-text)] leading-tight">
             Prylo Spotlights
           </h2>
           <p className="text-xs sm:text-[13px] font-semibold text-[var(--prylo-text-muted)]">
-            Swipe through seasonal stories &amp; quick collections
+            Swipe through Nattu Mart, This Week, Prylo Trend &amp; End of Month spotlights
           </p>
         </div>
 
@@ -50,7 +74,7 @@ export const NineSixteenSlider: React.FC = () => {
         </div>
       </div>
 
-      {/* 9:16 Vertical-styled multi-banner horizontal slider container */}
+      {/* 9:16 Vertical-styled auto-scrolling multi-banner slider container */}
       <div
         ref={scrollRef}
         className="flex items-stretch gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1"

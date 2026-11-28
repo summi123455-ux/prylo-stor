@@ -1,6 +1,7 @@
 import React from "react";
 import { ChevronRight } from "lucide-react";
 import { useStore } from "../store/StoreContext";
+import { formatWeightShortLabel } from "../utils/weightPricing";
 import { ProductImage } from "./ProductImage";
 
 export const VerticalScrollCard: React.FC = () => {
@@ -81,7 +82,7 @@ export const VerticalScrollCard: React.FC = () => {
                       </span>
                       {product.pricingMode === "weight" ? (
                         <span className="text-[11.5px] font-semibold text-[#6E5644] ml-1">
-                          / 100g
+                          / {formatWeightShortLabel(product.baseWeightGrams || 100)}
                         </span>
                       ) : null}
                     </span>

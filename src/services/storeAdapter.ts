@@ -68,7 +68,8 @@ export interface StoreDataAdapter {
   reset: () => PersistedStoreState;
 }
 
-const STORAGE_KEY = "prylo_store_state_v1";
+const LEGACY_STORAGE_KEY = "prylo_store_state_v1";
+const STORAGE_KEY = "prylo_store_state_v2";
 
 export function createDefaultStoreState(): PersistedStoreState {
   return {
@@ -90,7 +91,7 @@ export function createDefaultStoreState(): PersistedStoreState {
     bulkProgram: INITIAL_BULK_PROGRAM,
     bulkInquiries: [],
     cart: [],
-    wishlistIds: ["prod-wayanad-honey", "prod-craft-chocolate"],
+    wishlistIds: ["prod-majboos-masala", "prod-real-wayanad-honey", "prod-gift-chocolate"],
     orders: [],
   };
 }
@@ -100,7 +101,27 @@ export const localStorageAdapter: StoreDataAdapter = {
     const defaults = createDefaultStoreState();
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return defaults;
+      if (!raw) {
+        // One-time clean transition from v1: preserve user orders, inquiries, and custom logo while replacing all dummy catalog data
+        const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (legacyRaw) {
+          try {
+            const legacy = JSON.parse(legacyRaw) as Partial<PersistedStoreState>;
+            return {
+              ...defaults,
+              brandLogo: legacy.brandLogo
+                ? { ...defaults.brandLogo, ...legacy.brandLogo }
+                : defaults.brandLogo,
+              selectedDistrictId: legacy.selectedDistrictId || defaults.selectedDistrictId,
+              bulkInquiries: Array.isArray(legacy.bulkInquiries) ? legacy.bulkInquiries : [],
+              orders: Array.isArray(legacy.orders) ? legacy.orders : [],
+            };
+          } catch {
+            return defaults;
+          }
+        }
+        return defaults;
+      }
       const parsed = JSON.parse(raw) as Partial<PersistedStoreState>;
       const resolvedProducts = parsed.products?.length ? parsed.products : defaults.products;
       return {

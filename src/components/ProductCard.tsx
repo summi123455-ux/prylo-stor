@@ -2,6 +2,7 @@ import React from "react";
 import { Heart } from "lucide-react";
 import { Product } from "../types/store";
 import { useStore } from "../store/StoreContext";
+import { formatWeightShortLabel } from "../utils/weightPricing";
 import { ProductImage } from "./ProductImage";
 
 interface ProductCardProps {
@@ -72,7 +73,9 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({ product }) 
               </span>
             </span>
             {product.pricingMode === "weight" && (
-              <span className="text-[11.5px] font-semibold text-[#6E5644]">/ 100g</span>
+              <span className="text-[11.5px] font-semibold text-[#6E5644]">
+                / {formatWeightShortLabel(product.baseWeightGrams || 100)}
+              </span>
             )}
           </div>
 

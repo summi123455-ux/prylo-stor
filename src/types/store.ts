@@ -58,10 +58,12 @@ export interface Product {
   subCategoryId: string;
   dealCategoryIds: string[];
   pricingMode: PricingMode;
-  /** For 'weight': price per 100g. For 'kids_dress' or 'unit': price per unit. */
+  /** For 'weight': price for baseWeightGrams (defaults to 100g). For 'kids_dress' or 'unit': price per unit. */
   basePrice: number;
-  /** For 'weight': MRP per 100g. For 'kids_dress' or 'unit': MRP per unit. */
+  /** For 'weight': MRP for baseWeightGrams (defaults to 100g). For 'kids_dress' or 'unit': MRP per unit. */
   mrp: number;
+  /** Reference weight in grams for basePrice (e.g. 300 for 300g masalas, 1000 for 1kg honey). Defaults to 100. */
+  baseWeightGrams?: number;
   /** Optional per-weight pricing & availability for 100g–1kg weight mode */
   weightOptions?: WeightPriceOption[];
   inStock: boolean;

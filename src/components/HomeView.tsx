@@ -38,7 +38,7 @@ export const HomeView: React.FC = () => {
               Popular Across Kerala
             </h2>
             <p className="text-xs sm:text-[13px] font-semibold text-[var(--prylo-text-muted)]">
-              Tap any item for live 100g–1kg calculator or Kiddu size selector
+              Tap any item for live 100g–1kg gram selection or pack options
             </p>
           </div>
           <button

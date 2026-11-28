@@ -44,7 +44,7 @@ export const PryloAIChatModal: React.FC = () => {
     .slice(0, 20)
     .map(
       (p) =>
-        `${p.name} (${p.brand}) - ₹${p.basePrice}${p.pricingMode === "weight" ? " per 100g (100g–1kg calculator)" : ""} | ${p.inStock ? "In Stock" : "Out of Stock"}`
+        `${p.name} (${p.brand}) - ₹${p.basePrice}${p.pricingMode === "weight" ? ` per ${p.baseWeightGrams === 1000 ? "1kg" : `${p.baseWeightGrams || 100}g`} (100g–1kg weights)` : ""} | ${p.inStock ? "In Stock" : "Out of Stock"}`
     )
     .join("\n");
 
@@ -217,7 +217,7 @@ export const PryloAIChatModal: React.FC = () => {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about spices, honey, Kiddu sizes, delivery..."
+            placeholder="Ask about Nattu Mart masalas, honey, lighters, chocolate, balms..."
             className="flex-1 h-11 px-3.5 rounded-xl bg-[var(--prylo-bg)] border border-[var(--prylo-border)] text-sm font-semibold text-[var(--prylo-text)] placeholder:text-[var(--prylo-text-muted)]/75 focus:outline-none focus:ring-2 focus:ring-[var(--prylo-primary)]"
           />
           <button

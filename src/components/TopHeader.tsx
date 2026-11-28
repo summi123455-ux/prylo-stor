@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { ArrowLeft, Search, ShoppingBag, X } from "lucide-react";
 import { useStore } from "../store/StoreContext";
+import { formatWeightShortLabel } from "../utils/weightPricing";
 import { ProductImage } from "./ProductImage";
 
 export const TopHeader: React.FC = () => {
@@ -220,7 +221,9 @@ export const TopHeader: React.FC = () => {
                         {prod.brand} ·{" "}
                         <span className="tabular-nums font-bold text-[var(--prylo-primary)]">
                           ₹{prod.basePrice}
-                          {prod.pricingMode === "weight" ? " / 100g" : ""}
+                          {prod.pricingMode === "weight"
+                            ? ` / ${formatWeightShortLabel(prod.baseWeightGrams || 100)}`
+                            : ""}
                         </span>
                       </div>
                     </div>

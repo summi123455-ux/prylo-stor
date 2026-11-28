@@ -5,6 +5,7 @@ import { useStore } from "../store/StoreContext";
 import { compressImageFile } from "../utils/imageUpload";
 import {
   buildDefaultWeightOptions,
+  formatWeightShortLabel,
   resolveProductWeightOptions,
   resolveWeightOptionsFromValues,
 } from "../utils/weightPricing";
@@ -35,15 +36,14 @@ type AdminTab =
   | "theme";
 
 const PRESET_IMAGES = [
+  { label: "Nattu Mart Masalas Hero", url: IMG.nattuMasalaHero },
   { label: "Masala Spices", url: IMG.masalaSpices },
-  { label: "Wayanad Honey", url: IMG.wayanadHoney },
-  { label: "Kiddu Fashion & Bag", url: IMG.kidduFashion },
-  { label: "Color Pencils", url: IMG.pencils },
-  { label: "Soothing Balm", url: IMG.balm },
-  { label: "Craft Chocolate", url: IMG.chocolate },
-  { label: "Utility Lighter", url: IMG.lighter },
-  { label: "NaattuMart Hero", url: IMG.heroNaattu },
-  { label: "Festival 9:16", url: IMG.verticalFestival },
+  { label: "Real Wayanad Honey", url: IMG.wayanadHoney },
+  { label: "Gold Bar Lighter", url: IMG.goldLighter },
+  { label: "Stainless Match Lighter", url: IMG.steelLighter },
+  { label: "Gift Chocolate", url: IMG.giftChocolate },
+  { label: "Wangprom Phlai Balm", url: IMG.wangpromBalm },
+  { label: "Siang Pure Oil", url: IMG.siangOil },
 ];
 
 export const AdminPanel: React.FC = () => {
@@ -101,14 +101,15 @@ export const AdminPanel: React.FC = () => {
   const [prodForm, setProdForm] = useState<Product>({
     id: "",
     name: "",
-    brand: "NaattuMart",
-    categoryId: categories[0]?.id || "naattumart",
-    subCategoryId: subCategories[0]?.id || "masala-powders",
+    brand: "Nattu Mart",
+    categoryId: categories[0]?.id || "nattu-mart",
+    subCategoryId: subCategories[0]?.id || "nattu-masalas",
     dealCategoryIds: [],
     pricingMode: "weight",
-    basePrice: 55,
-    mrp: 70,
-    weightOptions: buildDefaultWeightOptions(55, 70),
+    basePrice: 199,
+    mrp: 199,
+    baseWeightGrams: 300,
+    weightOptions: buildDefaultWeightOptions(199, 199, 300),
     inStock: true,
     stockCount: 50,
     image: IMG.masalaSpices,
@@ -116,7 +117,7 @@ export const AdminPanel: React.FC = () => {
     highlights: ["Freshly packed in Kerala"],
     description: "",
     colors: [],
-    sizes: ["5-6 Yrs", "7-8 Yrs", "9-10 Yrs", "11-12 Yrs"],
+    sizes: [],
     variants: [],
     pageNumber: 1,
   });
@@ -126,7 +127,7 @@ export const AdminPanel: React.FC = () => {
   const [catAccent, setCatAccent] = useState("Curated");
   const [catImage, setCatImage] = useState(IMG.masalaSpices);
   const [subName, setSubName] = useState("");
-  const [subCatId, setSubCatId] = useState(categories[0]?.id || "naattumart");
+  const [subCatId, setSubCatId] = useState(categories[0]?.id || "nattu-mart");
   const [subDesc, setSubDesc] = useState("");
   const [pageNumEdit, setPageNumEdit] = useState<number>(1);
   const [pageDraft, setPageDraft] = useState<DynamicPageConfig>(() => getPageConfig(1));
@@ -139,10 +140,10 @@ export const AdminPanel: React.FC = () => {
     title: "",
     subtitle: "",
     ctaLabel: "Shop Now",
-    image: IMG.heroNaattu,
+    image: IMG.nattuMasalaHero,
     categoryId: "all",
     targetType: "category",
-    targetId: "naattumart",
+    targetId: "nattu-mart",
   });
   const [editingMovingId, setEditingMovingId] = useState<string | null>(null);
   const [movingForm, setMovingForm] = useState<MovingBanner>({
@@ -154,7 +155,7 @@ export const AdminPanel: React.FC = () => {
     image: IMG.wayanadHoney,
     categoryId: "all",
     targetType: "category",
-    targetId: "naattumart",
+    targetId: "this-week",
   });
   const [editingNsId, setEditingNsId] = useState<string | null>(null);
   const [nsForm, setNsForm] = useState<NineSixteenBanner>({
@@ -162,10 +163,10 @@ export const AdminPanel: React.FC = () => {
     tag: "Featured",
     title: "",
     subtitle: "",
-    image: IMG.verticalFestival,
+    image: IMG.giftChocolate,
     categoryId: "all",
-    targetType: "page",
-    targetId: "7",
+    targetType: "category",
+    targetId: "prylo-trend",
   });
 
   // Prylo AI Form State
@@ -182,7 +183,7 @@ export const AdminPanel: React.FC = () => {
     thumbnail: IMG.wayanadHoney,
     videoUrl: "",
     targetType: "product",
-    targetId: "prod-wayanad-honey",
+    targetId: "prod-real-wayanad-honey",
   });
 
   // Bulk Program Form State
@@ -198,15 +199,15 @@ export const AdminPanel: React.FC = () => {
   const [slabForm, setSlabForm] = useState<BulkProductSlab>({
     id: "",
     name: "",
-    category: "NaattuMart",
-    unitLabel: "per pack",
-    retailPrice: 100,
-    moqLabel: "25 Packs",
+    category: "Nattu Mart",
+    unitLabel: "300g Pack",
+    retailPrice: 199,
+    moqLabel: "20 Packs",
     marginPct: 35,
     tiers: [
-      { minQtyLabel: "25–99 Packs", unitPrice: 74 },
-      { minQtyLabel: "100–499 Packs", unitPrice: 66 },
-      { minQtyLabel: "500+ Packs", unitPrice: 59 },
+      { minQtyLabel: "20–49 Packs", unitPrice: 145 },
+      { minQtyLabel: "50–99 Packs", unitPrice: 135 },
+      { minQtyLabel: "100+ Packs", unitPrice: 125 },
     ],
   });
 
@@ -243,22 +244,23 @@ export const AdminPanel: React.FC = () => {
     setProdForm({
       id: "",
       name: "",
-      brand: "Prylo",
-      categoryId: categories[0]?.id || "naattumart",
-      subCategoryId: subCategories[0]?.id || "masala-powders",
+      brand: "Nattu Mart",
+      categoryId: categories[0]?.id || "nattu-mart",
+      subCategoryId: subCategories[0]?.id || "nattu-masalas",
       dealCategoryIds: [],
       pricingMode: "unit",
       basePrice: 199,
-      mrp: 249,
-      weightOptions: buildDefaultWeightOptions(199, 249),
+      mrp: 199,
+      baseWeightGrams: 300,
+      weightOptions: buildDefaultWeightOptions(199, 199, 300),
       inStock: true,
       stockCount: 50,
       image: IMG.masalaSpices,
       shortTag: "",
-      highlights: ["Authentic Kerala quality", "Delivered across all 14 districts"],
+      highlights: ["Authentic quality", "Delivered across all 14 districts"],
       description: "",
       colors: [],
-      sizes: ["5-6 Yrs", "7-8 Yrs", "9-10 Yrs", "11-12 Yrs"],
+      sizes: [],
       variants: [],
       pageNumber: 1,
     });
@@ -268,12 +270,14 @@ export const AdminPanel: React.FC = () => {
     e.preventDefault();
     if (!prodForm.name.trim()) return;
     const id = editingProductId || `prod-${Date.now()}`;
+    const refWeight = prodForm.baseWeightGrams || 100;
     const normalizedWeightOptions =
       prodForm.pricingMode === "weight"
         ? resolveWeightOptionsFromValues(
             prodForm.basePrice,
             prodForm.mrp,
-            prodForm.weightOptions
+            prodForm.weightOptions,
+            refWeight
           )
         : undefined;
     upsertProduct({
@@ -409,7 +413,7 @@ export const AdminPanel: React.FC = () => {
               />
               <input
                 type="text"
-                placeholder="Brand (e.g. NaattuMart, Kiddu)"
+                placeholder="Brand (e.g. Nattu Mart, Prylo Trend)"
                 value={prodForm.brand}
                 onChange={(e) => setProdForm({ ...prodForm, brand: e.target.value })}
                 className="h-10 px-3 rounded-xl bg-[var(--prylo-bg)] border border-[var(--prylo-border)] text-xs font-bold"
@@ -440,15 +444,18 @@ export const AdminPanel: React.FC = () => {
                 value={prodForm.pricingMode}
                 onChange={(e) => {
                   const nextMode = e.target.value as PricingMode;
+                  const refWeight = prodForm.baseWeightGrams || 300;
                   setProdForm({
                     ...prodForm,
                     pricingMode: nextMode,
+                    baseWeightGrams: nextMode === "weight" ? refWeight : prodForm.baseWeightGrams,
                     weightOptions:
                       nextMode === "weight"
                         ? resolveWeightOptionsFromValues(
                             prodForm.basePrice,
                             prodForm.mrp,
-                            prodForm.weightOptions
+                            prodForm.weightOptions,
+                            refWeight
                           )
                         : prodForm.weightOptions,
                   });
@@ -456,12 +463,14 @@ export const AdminPanel: React.FC = () => {
                 className="h-10 px-3 rounded-xl bg-[var(--prylo-bg)] border border-[var(--prylo-border)] text-xs font-bold sm:col-span-2"
               >
                 <option value="weight">100g–1kg Weight Calculator (All Grams)</option>
-                <option value="kids_dress">Kiddu 5–12 Yrs Dress Sizes</option>
                 <option value="unit">Standard Unit / Pack Price</option>
+                <option value="kids_dress">Sized Apparel Options</option>
               </select>
               <div className="flex items-center gap-2">
                 <label className="text-[11px] font-bold text-[var(--prylo-text-muted)] shrink-0">
-                  {prodForm.pricingMode === "weight" ? "Price/100g ₹" : "Price ₹"}
+                  {prodForm.pricingMode === "weight"
+                    ? `Price/${formatWeightShortLabel(prodForm.baseWeightGrams || 100)} ₹`
+                    : "Price ₹"}
                 </label>
                 <input
                   type="number"
@@ -534,35 +543,57 @@ export const AdminPanel: React.FC = () => {
                       Enable or customize exact Selling Price &amp; M.R.P. per gram size
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const currentOpts = resolveWeightOptionsFromValues(
-                        prodForm.basePrice,
-                        prodForm.mrp,
-                        prodForm.weightOptions
-                      );
-                      const autoFilled = buildDefaultWeightOptions(
-                        prodForm.basePrice,
-                        prodForm.mrp
-                      ).map((def) => {
-                        const prev = currentOpts.find((o) => o.grams === def.grams);
-                        return { ...def, enabled: prev ? prev.enabled : true };
-                      });
-                      setProdForm({ ...prodForm, weightOptions: autoFilled });
-                      showToast("Auto-filled 100g–1kg prices from 100g base rate");
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg bg-[var(--prylo-surface)] border border-[var(--prylo-border)] text-[11px] font-extrabold text-[#B46928] hover:bg-[var(--prylo-surface)]/80"
-                  >
-                    Auto-Fill from 100g Rate
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label="Base Pack Weight"
+                      value={prodForm.baseWeightGrams || 100}
+                      onChange={(e) => {
+                        const nextRef = Number(e.target.value) || 100;
+                        setProdForm({ ...prodForm, baseWeightGrams: nextRef });
+                      }}
+                      className="h-8 px-2 rounded-lg bg-[var(--prylo-card)] border border-[var(--prylo-border)] text-[11px] font-extrabold text-[var(--prylo-text)]"
+                    >
+                      <option value={100}>Base: 100g</option>
+                      <option value={300}>Base: 300g</option>
+                      <option value={500}>Base: 500g</option>
+                      <option value={1000}>Base: 1kg</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const refWeight = prodForm.baseWeightGrams || 100;
+                        const currentOpts = resolveWeightOptionsFromValues(
+                          prodForm.basePrice,
+                          prodForm.mrp,
+                          prodForm.weightOptions,
+                          refWeight
+                        );
+                        const autoFilled = buildDefaultWeightOptions(
+                          prodForm.basePrice,
+                          prodForm.mrp,
+                          refWeight
+                        ).map((def) => {
+                          const prev = currentOpts.find((o) => o.grams === def.grams);
+                          return { ...def, enabled: prev ? prev.enabled : true };
+                        });
+                        setProdForm({ ...prodForm, weightOptions: autoFilled });
+                        showToast(
+                          `Auto-filled 100g–1kg prices from ${formatWeightShortLabel(refWeight)} base rate`
+                        );
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-[var(--prylo-surface)] border border-[var(--prylo-border)] text-[11px] font-extrabold text-[#B46928] hover:bg-[var(--prylo-surface)]/80"
+                    >
+                      Auto-Fill from {formatWeightShortLabel(prodForm.baseWeightGrams || 100)} Rate
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {resolveWeightOptionsFromValues(
                     prodForm.basePrice,
                     prodForm.mrp,
-                    prodForm.weightOptions
+                    prodForm.weightOptions,
+                    prodForm.baseWeightGrams || 100
                   ).map((opt) => (
                     <div
                       key={opt.grams}
@@ -577,10 +608,12 @@ export const AdminPanel: React.FC = () => {
                           type="checkbox"
                           checked={opt.enabled}
                           onChange={(e) => {
+                            const refWeight = prodForm.baseWeightGrams || 100;
                             const current = resolveWeightOptionsFromValues(
                               prodForm.basePrice,
                               prodForm.mrp,
-                              prodForm.weightOptions
+                              prodForm.weightOptions,
+                              refWeight
                             );
                             const enabledCount = current.filter((w) => w.enabled).length;
                             if (!e.target.checked && enabledCount <= 1) {
@@ -611,10 +644,12 @@ export const AdminPanel: React.FC = () => {
                             value={opt.price}
                             onChange={(e) => {
                               const val = Math.max(1, Number(e.target.value) || 0);
+                              const refWeight = prodForm.baseWeightGrams || 100;
                               const current = resolveWeightOptionsFromValues(
                                 prodForm.basePrice,
                                 prodForm.mrp,
-                                prodForm.weightOptions
+                                prodForm.weightOptions,
+                                refWeight
                               );
                               const next = current.map((w) =>
                                 w.grams === opt.grams ? { ...w, price: val } : w
@@ -635,10 +670,12 @@ export const AdminPanel: React.FC = () => {
                             value={opt.mrp}
                             onChange={(e) => {
                               const val = Math.max(1, Number(e.target.value) || 0);
+                              const refWeight = prodForm.baseWeightGrams || 100;
                               const current = resolveWeightOptionsFromValues(
                                 prodForm.basePrice,
                                 prodForm.mrp,
-                                prodForm.weightOptions
+                                prodForm.weightOptions,
+                                refWeight
                               );
                               const next = current.map((w) =>
                                 w.grams === opt.grams ? { ...w, mrp: val } : w
